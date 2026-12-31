@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MXP Toolkit v5</title>
+  <style>
+    :root {
+      --bg: #000000; --card: #0e131a; --border: #1d2939;
+      --text: #ffffff; --muted: #9aa7b8; --cyan: #00d2ff;
+      --blue: #0080ff; --ok: #16a34a; --fail: #dc2626; --warn: #eab308;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding-bottom: 118px;
+    }
+    #splash {
+      position: fixed; inset: 0; z-index: 2000; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; transition: opacity 0.3s ease;
+    }
+    #splash img { width: min(76vw, 320px); max-height: 170px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(0,210,255,0.55)); }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,0.94);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { height: 34px; width: auto; object-fit: contain; }
+    .brand-title { font-weight: 800; font-size: 16px; }
+    .brand-title span { color: var(--cyan); text-shadow: 0 0 10px rgba(0,210,255,0.65); }
+    .pill { font-size: 11px; color: var(--cyan); border: 1px solid rgba(0,210,255,0.4); padding: 4px 8px; border-radius: 999px; }
+
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; white-space: nowrap; cursor: pointer;
+    }
+    .tab.active { color: #fff; border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,210,255,0.25); }
+
+    main { padding: 12px 16px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    h3 { margin: 0 0 6px; font-size: 15px; }
+    p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .kpi { background: #080b10; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .kpi .k-lbl { font-size: 11px; color: var(--muted); }
+    .kpi .k-val { font-size: 17px; font-weight: 800; color: var(--cyan); margin-top: 2px; }
+
+    .backup-box {
+      background: linear-gradient(135deg, rgba(0,128,255,0.14), rgba(0,210,255,0.06));
+      border: 1px solid rgba(0,210,255,0.4); border-radius: 14px; padding: 14px; margin: 12px 0;
+    }
+    .backup-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13px; }
+    .backup-row:last-child { border-bottom: none; }
+
+    .switch-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #080b10; border: 1px solid var(--border); border-radius: 12px; }
+    .switch-row input { width: 20px; height: 20px; accent-color: var(--cyan); }
+
+    .yt-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      text-decoration: none; color: #fff; background: #12090a; border: 1px solid rgba(255,0,0,0.45);
+      border-radius: 14px; padding: 13px 14px; margin-top: 12px;
+    }
+    .yt-badge { background: #ff0000; color: #fff; font-weight: 800; font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn {
+      width: 100%; border: 1px solid var(--border); background: #141c27; color: #fff;
+      padding: 11px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: linear-gradient(90deg, var(--blue), var(--cyan)); color: #000; border: none; }
+    .btn.ok { background: var(--ok); color: #fff; border: none; }
+    .btn.fail { background: var(--fail); color: #fff; border: none; }
+
+    .touch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; touch-action: none; user-select: none; }
+    .cell { aspect-ratio: 1; background: #151d29; border: 1px solid #253347; border-radius: 4px; }
+    .cell.hit { background: var(--ok); border-color: #4ade80; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    input, select {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #080b10; color: #fff; font-size: 14px;
+    }
+    .result {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: rgba(0,210,255,0.08); border: 1px solid rgba(0,210,255,0.35);
+      font-size: 13px; line-height: 1.5; font-weight: 600;
+    }
+    video { width: 100%; max-height: 260px; background: #000; border-radius: 10px; border: 1px solid var(--border); }
+    .meter { height: 12px; background: #080b10; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .meter > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ok), var(--cyan)); transition: width 0.08s; }
+
+    .code-row, .step-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid var(--border); gap: 10px; font-size: 13px;
+    }
+    .code-row:last-child, .step-row:last-child { border-bottom: none; }
+    .code-val { font-family: monospace; color: var(--cyan); font-size: 14px; }
+    .copy-btn { background: #1b2636; color: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; background: #1b2636; color: var(--muted); }
+    .badge.pass { background: rgba(22,163,74,0.22); color: #4ade80; }
+    .badge.fail { background: rgba(220,38,38,0.25); color: #f87171; }
+
+    #screenOverlay { display: none; position: fixed; inset: 0; z-index: 999; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+    .ad-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #070a0f; border-top: 1px solid var(--border); padding: 10px 14px; text-align: center; }
+    .ad-box { border: 1px dashed rgba(0,210,255,0.45); border-radius: 8px; padding: 8px; font-size: 12px; color: var(--muted); }
+    .toast { position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%); background: #111827; border: 1px solid var(--cyan); padding: 8px 14px; border-radius: 999px; font-size: 12px; display: none; z-index: 50; max-width: 92vw; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="splash" onclick="hideSplash()">
+    <img src="6679.jpg" alt="MXP Logo" onerror="this.style.display='none'" />
+    <div style="font-size:12px;color:#9aa7b8;">MXP Toolkit v5 • Tap to enter</div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <img src="6679.jpg" alt="MXP Logo" onerror="this.style.display='none'" />
+      <div class="brand-title">MXP <span>Toolkit</span></div>
+    </div>
+    <div class="pill" id="streakPill">Streak: 1d</div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="home">Home</button>
+    <button class="tab" data-tab="used">Used Test</button>
+    <button class="tab" data-tab="touch">Touch Swipe</button>
+    <button class="tab" data-tab="screen">Screen</button>
+    <button class="tab" data-tab="av">Speaker/Mic/Cam</button>
+    <button class="tab" data-tab="battery">Battery & Backup</button>
+    <button class="tab" data-tab="charge">Charging Calc</button>
+    <button class="tab" data-tab="codes">Secret Codes</button>
+    <button class="tab" data-tab="perms">Permissions</button>
+  </div>
+
+  <main>
+    <!-- HOME -->
+    <section class="panel active" id="home">
+      <div class="card">
+        <h3>Battery Health & Live Status</h3>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Charge Level</div><div class="k-val" id="hPct">--%</div></div>
+          <div class="kpi"><div class="k-lbl">Phone Temp (Est.)</div><div class="k-val" id="hTemp">34.0 °C</div></div>
+          <div class="kpi"><div class="k-lbl">Est. Health</div><div class="k-val" id="hHealth">~85%</div></div>
+          <div class="kpi"><div class="k-lbl">Design / Real mAh</div><div class="k-val" id="hMah">5000 / 4250</div></div>
+        </div>
+
+        <div class="backup-box">
+          <div class="backup-row"><span>Charging State</span><strong id="hState">Checking</strong></div>
+          <div class="backup-row"><span>Gaming Backup</span><strong id="hGaming">-- hrs</strong></div>
+          <div class="backup-row"><span>Normal Use Backup</span><strong id="hNormal">-- hrs</strong></div>
+        </div>
+
+        <label>Manual Temp Override (°C — agar sensor na dikhe)</label>
+        <input type="number" id="tempInput" step="0.5" value="34.0" min="20" max="65" onchange="updateTempDisplay()" />
+
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">Gaming Temp Alert (Notification Bar)</div>
+            <div style="font-size:11px;color:#9aa7b8;">App build mein live alert; background service ke liye native bridge chahiye</div>
+          </div>
+          <input type="checkbox" id="tempAlertToggle" onchange="toggleTempMonitor()" />
+        </div>
+        <div class="result" id="tempMonitorStatus" style="display:none;"></div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn primary" onclick="openTab('battery')">Edit mAh / Wear</button>
+          <button class="btn" onclick="startGuidedTest()">Start Auto Test</button>
+        </div>
+      </div>
+
+      <!-- Daily Retention Card -->
+      <div class="card">
+        <h3>Daily Tech Tip & Checklist</h3>
+        <p id="dailyTip">Loading tip...</p>
+        <div class="grid-2">
+          <button class="btn" onclick="nextTip()">Next Tip</button>
+          <button class="btn primary" onclick="triggerRewardedAdPreview()">Bonus Guide (Ad)</button>
+        </div>
+      </div>
+
+      <a class="yt-card" href="https://youtube.com/@mobixpert.official?si=6F6zpPjnAckwqA5w" target="_blank" rel="noopener noreferrer">
+        <div>
+          <div style="font-weight:800;font-size:15px;">MobiXpert Official YouTube</div>
+          <div style="font-size:12px;color:#d1d5db;">@mobixpert.official • Tap to visit channel</div>
+        </div>
+        <div class="yt-badge">YouTube</div>
+      </a>
+    </section>
+
+    <!-- USED TEST -->
+    <section class="panel" id="used">
+      <div class="card">
+        <h3>Second-Hand Phone Auto Flow</h3>
+        <p>Start dabao: <b>Touch Swipe → Screen → Speaker/Mic/Cam → Battery</b> auto-switch honge.</p>
+        <button class="btn primary" onclick="startGuidedTest()">Start Guided Test</button>
+        <div class="result" id="guidedBanner">Progress: 0/4 checked | Passed: 0</div>
+        <div id="guidedSteps" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TOUCH SWIPE -->
+    <section class="panel" id="touch">
+      <div class="card">
+        <h3>Swipe Touch Screen Grid</h3>
+        <p>Swipe karke 48 boxes green karo. Complete/Fail dabate hi <b>Screen</b> tab auto-open hoga.</p>
+        <div class="touch-grid" id="touchGrid"></div>
+        <div class="result" id="touchStats">Covered: 0 / 48</div>
+        <div id="gridActions" style="display:none;margin-top:10px;">
+          <div class="grid-3">
+            <button class="btn ok" onclick="completeStep(0,'PASS','screen')">Complete</button>
+            <button class="btn fail" onclick="completeStep(0,'FAIL','screen')">Fail</button>
+            <button class="btn primary" onclick="autoDetectGrid()">Auto-Detect</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;"><button class="btn" onclick="resetGrid()">Reset Grid</button></div>
+      </div>
+    </section>
+
+    <!-- SCREEN TEST -->
+    <section class="panel" id="screen">
+      <div class="card">
+        <h3>Dead Pixel & Display Tester</h3>
+        <div class="grid-2">
+          <button class="btn" onclick="openColor('#ff0000','RED')">Red</button>
+          <button class="btn" onclick="openColor('#00ff00','GREEN')">Green</button>
+          <button class="btn" onclick="openColor('#0000ff','BLUE')">Blue</button>
+          <button class="btn" onclick="openColor('#ffffff','WHITE')">White</button>
+          <button class="btn" onclick="openColor('#000000','BLACK')">Black</button>
+          <button class="btn primary" onclick="openColor('#00d2ff','CYAN')">Cyan</button>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn ok" onclick="completeStep(1,'PASS','av')">Complete (Pass)</button>
+          <button class="btn fail" onclick="completeStep(1,'FAIL','av')">Fail</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPEAKER / MIC / CAMERA -->
+    <section class="panel" id="av">
+      <div class="card">
+        <h3>Speaker Test</h3>
+        <div class="grid-2">
+          <button class="btn primary" onclick="playTone(440, 1.2)">Play Tone (440Hz)</button>
+          <button class="btn" onclick="playTone(120, 1.5)">Bass / Dust Sweep</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Microphone Live Test</h3>
+        <div class="grid-2">
+          <button class="btn primary" onclick="startMic()">Start Mic</button>
+          <button class="btn" onclick="stopMic()">Stop Mic</button>
+        </div>
+        <div class="meter"><div id="micBar"></div></div>
+        <div class="result" id="micStatus">Mic: Idle</div>
+      </div>
+      <div class="card">
+        <h3>Camera & Flashlight Test</h3>
+        <div class="grid-2">
+          <button class="btn primary" onclick="startCamera('environment')">Back Camera</button>
+          <button class="btn" onclick="startCamera('user')">Front Camera</button>
+          <button class="btn" onclick="toggleTorch()">Flashlight</button>
+          <button class="btn" onclick="stopCamera()">Stop Camera</button>
+        </div>
+        <div style="margin-top:10px;"><video id="camVideo" autoplay playsinline muted></video></div>
+        <div class="result" id="camStatus">Camera: Off</div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn ok" onclick="completeStep(2,'PASS','battery')">Complete (Pass)</button>
+          <button class="btn fail" onclick="completeStep(2,'FAIL','battery')">Fail</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATTERY & BACKUP -->
+    <section class="panel" id="battery">
+      <div class="card">
+        <h3>Battery Health & Backup Estimator</h3>
+        <label>Current Charge %</label>
+        <input type="number" id="batPct" value="85" min="1" max="100" />
+        <label>Design Battery Capacity (mAh)</label>
+        <input type="number" id="batMah" value="5000" min="1000" max="20000" />
+        <label>Old Battery Condition / Wear</label>
+        <select id="batWear">
+          <option value="1.0">New / Good (~100%)</option>
+          <option value="0.85" selected>Used Normal (~85%)</option>
+          <option value="0.72">Old / Weak (~72%)</option>
+        </select>
+        <button class="btn primary" style="margin-top:12px;" onclick="calcBattery()">Calculate Backup</button>
+        <div class="result" id="batResult"></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn ok" onclick="completeStep(3,'PASS','used')">Complete (Pass)</button>
+          <button class="btn fail" onclick="completeStep(3,'FAIL','used')">Fail</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARGING -->
+    <section class="panel" id="charge">
+      <div class="card">
+        <h3>Charging Time Estimator</h3>
+        <label>Battery Capacity (mAh)</label>
+        <input type="number" id="mah" value="5000" min="500" max="20000" />
+        <label>Charger Output (Watts)</label>
+        <input type="number" id="watts" value="33" min="5" max="240" />
+        <button class="btn primary" style="margin-top:12px;" onclick="calcCharge()">Calculate</button>
+        <div class="result" id="chargeResult"></div>
+      </div>
+    </section>
+
+    <!-- CODES -->
+    <section class="panel" id="codes">
+      <div class="card">
+        <h3>Common Android Dialer Codes</h3>
+        <div class="code-row"><div><strong>IMEI Info</strong><div class="code-val">*#06#</div></div><button class="copy-btn" onclick="copyCode('*#06#')">Copy</button></div>
+        <div class="code-row"><div><strong>Testing Menu</strong><div class="code-val">*#*#4636#*#*</div></div><button class="copy-btn" onclick="copyCode('*#*#4636#*#*')">Copy</button></div>
+        <div class="code-row"><div><strong>Hardware Test</strong><div class="code-val">*#0*#</div></div><button class="copy-btn" onclick="copyCode('*#0*#')">Copy</button></div>
+        <div class="code-row"><div><strong>SAR Info</strong><div class="code-val">*#07#</div></div><button class="copy-btn" onclick="copyCode('*#07#')">Copy</button></div>
+      </div>
+    </section>
+
+    <!-- PERMISSIONS -->
+    <section class="panel" id="perms">
+      <div class="card">
+        <h3>Required App Permissions</h3>
+        <div class="step-row"><span>CAMERA & FLASHLIGHT</span><span class="badge">Required</span></div>
+        <div class="step-row"><span>RECORD_AUDIO (Mic Test)</span><span class="badge">Required</span></div>
+        <div class="step-row"><span>POST_NOTIFICATIONS (Temp Alert)</span><span class="badge">Optional</span></div>
+        <div class="step-row"><span>INTERNET (AdMob Ads)</span><span class="badge">Required</span></div>
+        <button class="btn primary" style="margin-top:12px;" onclick="requestBrowserPerms()">Request Permissions</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="screenOverlay" onclick="this.style.display='none'"></div>
+  <div class="toast" id="toast"></div>
+  <div class="ad-dock"><div class="ad-box">AdMob Banner Slot (320×50)</div></div>
+
+  <script>
+    function hideSplash() {
+      const s = document.getElementById('splash');
+      if (!s) return;
+      s.style.opacity = '0';
+      setTimeout(() => s.remove(), 300);
+    }
+    setTimeout(hideSplash, 1400);
+
+    function openTab(id) {
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === id));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+    }
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.style.display = 'block';
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.style.display = 'none', 2000);
+    }
+
+    // Safe storage + Streak
+    function initStreak() {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const last = localStorage.getItem('mxp_last_day');
+        let streak = Number(localStorage.getItem('mxp_streak') || '1');
+        if (last !== today) {
+          streak = last ? streak + 1 : 1;
+          localStorage.setItem('mxp_last_day', today);
+          localStorage.setItem('mxp_streak', String(streak));
+        }
+        document.getElementById('streakPill').textContent = `Streak: ${streak}d`;
+      } catch {}
+    }
+
+    const tips = [
+      'Gaming ke dauran phone case hata kar 42°C+ pe break lo—battery wear kam hoga.',
+      'Original charger vs 3rd-party cable: voltage drop se charging port heat hota hai.',
+      'Second-hand phone mein Touch Grid ke corners zaroor check karo.'
+    ];
+    let tipIdx = 0;
+    function nextTip() {
+      tipIdx = (tipIdx + 1) % tips.length;
+      document.getElementById('dailyTip').textContent = tips[tipIdx];
+    }
+    function triggerRewardedAdPreview() {
+      toast('Rewarded Ad Slot: Connect AdMob Rewarded ID before release.');
+    }
+
+    // Temp monitor
+    let tempTimer = null;
+    function updateTempDisplay() {
+      const v = Number(document.getElementById('tempInput').value) || 34;
+      document.getElementById('hTemp').textContent = `${v.toFixed(1)} °C`;
+      const status = document.getElementById('tempMonitorStatus');
+      if (document.getElementById('tempAlertToggle').checked) {
+        status.style.display = 'block';
+        const level = v >= 42 ? 'HIGH HEAT ALERT' : 'Normal Gaming Range';
+        status.textContent = `Live Monitor ON: ${v.toFixed(1)} °C (${level})`;
+        if (v >= 42 && 'Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('MXP Toolkit Heat Alert', { body: `Phone temp ${v.toFixed(1)} °C` }); } catch {}
+        }
+      }
+    }
+    function toggleTempMonitor() {
+      const on = document.getElementById('tempAlertToggle').checked;
+      const status = document.getElementById('tempMonitorStatus');
+      clearInterval(tempTimer);
+      if (!on) {
+        status.style.display = 'none';
+        toast('Temp monitor OFF');
+        return;
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      updateTempDisplay();
+      tempTimer = setInterval(updateTempDisplay, 5000);
+      toast('Gaming Temp Monitor ON');
+    }
+
+    // Touch Grid
+    const grid = document.getElementById('touchGrid');
+    for (let i = 0; i < 48; i++) {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      grid.appendChild(c);
+    }
+    let swiping = false;
+    function markAt(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (el && el.classList.contains('cell')) {
+        el.classList.add('hit');
+        updateTouchStats();
+      }
+    }
+    function updateTouchStats() {
+      const hit = document.querySelectorAll('.cell.hit').length;
+      document.getElementById('touchStats').textContent = `Covered: ${hit} / 48`;
+      if (hit >= 48) document.getElementById('gridActions').style.display = 'block';
+    }
+    function autoDetectGrid() {
+      const hit = document.querySelectorAll('.cell.hit').length;
+      completeStep(0, hit >= 48 ? 'PASS' : 'FAIL', 'screen');
+    }
+    grid.addEventListener('pointerdown', e => { swiping = true; markAt(e.clientX, e.clientY); });
+    grid.addEventListener('pointermove', e => { if (swiping) markAt(e.clientX, e.clientY); });
+    window.addEventListener('pointerup', () => swiping = false);
+    function resetGrid() {
+      document.querySelectorAll('.cell').forEach(c => c.classList.remove('hit'));
+      document.getElementById('gridActions').style.display = 'none';
+      updateTouchStats();
+    }
+
+    // Screen overlay
+    function openColor(hex, label) {
+      const el = document.getElementById('screenOverlay');
+      el.style.background = hex;
+      el.style.color = (hex === '#ffffff' || hex === '#00d2ff') ? '#000' : '#fff';
+      el.textContent = label + ' — Tap to Exit';
+      el.style.display = 'flex';
+    }
+
+    // Audio / Mic / Cam
+    function playTone(freq, sec) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        osc.type = freq < 200 ? 'triangle' : 'sine';
+        osc.frequency.value = freq;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, sec * 1000);
+        toast('Playing speaker tone...');
+      } catch { toast('Audio unavailable'); }
+    }
+
+    let micCtx, micStream, micRaf;
+    async function startMic() {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = micCtx.createMediaStreamSource(micStream);
+        const analyser = micCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        document.getElementById('micStatus').textContent = 'Mic: Listening...';
+        const loop = () => {
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((a,b) => a+b, 0) / data.length;
+          document.getElementById('micBar').style.width = Math.min(100, Math.round((avg/128)*100)) + '%';
+          micRaf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch { document.getElementById('micStatus').textContent = 'Mic permission denied.'; }
+    }
+    function stopMic() {
+      cancelAnimationFrame(micRaf);
+      micStream?.getTracks().forEach(t => t.stop());
+      micCtx?.close().catch(() => {});
+      document.getElementById('micBar').style.width = '0%';
+      document.getElementById('micStatus').textContent = 'Mic: Stopped';
+    }
+
+    let camStream, torchOn = false;
+    async function startCamera(facing) {
+      stopCamera();
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+        document.getElementById('camVideo').srcObject = camStream;
+        document.getElementById('camStatus').textContent = `Camera active (${facing}).`;
+      } catch { document.getElementById('camStatus').textContent = 'Camera denied / unavailable.'; }
+    }
+    async function toggleTorch() {
+      const track = camStream?.getVideoTracks()?.[0];
+      if (!track) { toast('Pehle Back Camera on karo'); return; }
+      try {
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        toast(torchOn ? 'Flashlight ON' : 'Flashlight OFF');
+      } catch { toast('Torch needs native Android bridge'); }
+    }
+    function stopCamera() {
+      camStream?.getTracks().forEach(t => t.stop());
+      camStream = null; torchOn = false;
+      document.getElementById('camVideo').srcObject = null;
+    }
+
+    async function requestBrowserPerms() {
+      await startMic();
+      await startCamera('environment');
+      if ('Notification' in window) await Notification.requestPermission().catch(() => {});
+      toast('Permissions checked');
+    }
+
+    // Battery
+    let batStateText = 'Estimated';
+    if (navigator.getBattery) {
+      navigator.getBattery().then(b => {
+        const sync = () => {
+          document.getElementById('batPct').value = Math.round(b.level * 100);
+          batStateText = b.charging ? 'Charging' : 'Discharging';
+          calcBattery();
+        };
+        sync();
+        b.addEventListener('levelchange', sync);
+        b.addEventListener('chargingchange', sync);
+      }).catch(() => {});
+    }
+    function calcBattery() {
+      const pct = Math.max(1, Math.min(100, Number(document.getElementById('batPct').value) || 85));
+      const mah = Math.max(1000, Number(document.getElementById('batMah').value) || 5000);
+      const wear = Number(document.getElementById('batWear').value) || 0.85;
+      const realMah = Math.round(mah * wear);
+      const eff = realMah * (pct / 100);
+      const gamingHrs = (eff / 700).toFixed(1);
+      const normalHrs = (eff / 360).toFixed(1);
+      const healthPct = Math.round(wear * 100);
+
+      document.getElementById('batResult').innerHTML =
+        `Charge: ${pct}% | Health: ~${healthPct}% (Real ~${realMah} mAh)<br>Gaming: ~${gamingHrs} hrs | Normal: ~${normalHrs} hrs`;
+      document.getElementById('hPct').textContent = pct + '%';
+      document.getElementById('hHealth').textContent = '~' + healthPct + '%';
+      document.getElementById('hMah').textContent = `${mah} / ${realMah}`;
+      document.getElementById('hState').textContent = batStateText;
+      document.getElementById('hGaming').textContent = `~${gamingHrs} hrs`;
+      document.getElementById('hNormal').textContent = `~${normalHrs} hrs`;
+    }
+
+    function calcCharge() {
+      const mah = Math.max(500, Number(document.getElementById('mah').value) || 5000);
+      const w = Math.max(5, Number(document.getElementById('watts').value) || 18);
+      const mins = Math.round(((mah * 3.85 / 1000) / w) * 1.35 * 60);
+      document.getElementById('chargeResult').textContent = `Estimated (0–100%): ~${Math.floor(mins/60)} hr ${mins%60} min`;
+    }
+
+    function copyCode(code) {
+      navigator.clipboard?.writeText(code).catch(() => {});
+      toast('Copied: ' + code);
+    }
+
+    // Guided Auto-Switch Flow
+    const steps = [
+      { name: 'Touch Swipe Grid', tab: 'touch' },
+      { name: 'Screen Pixel Test', tab: 'screen' },
+      { name: 'Speaker / Mic / Camera', tab: 'av' },
+      { name: 'Battery & Backup Check', tab: 'battery' }
+    ];
+    let results = {};
+    function startGuidedTest() {
+      results = {};
+      renderGuided();
+      openTab(steps[0].tab);
+      toast('Step 1: Touch Swipe Grid');
+    }
+    function completeStep(idx, status, nextTab) {
+      results[idx] = status;
+      renderGuided();
+      toast(`${steps[idx].name}: ${status}`);
+      if (nextTab) openTab(nextTab);
+    }
+    function renderGuided() {
+      const done = Object.keys(results).length;
+      const passed = Object.values(results).filter(v => v === 'PASS').length;
+      document.getElementById('guidedBanner').textContent = `Progress: ${done}/${steps.length} checked | Passed: ${passed}`;
+      document.getElementById('guidedSteps').innerHTML = steps.map((s, i) => {
+        const st = results[i] || 'PENDING';
+        const cls = st === 'PASS' ? 'pass' : (st === 'FAIL' ? 'fail' : '');
+        const next = steps[i + 1]?.tab || 'used';
+        return `<div class="step-row">
+          <div><b>${i+1}. ${s.name}</b> <span class="badge ${cls}">${st}</span></div>
+          <div style="display:flex;gap:6px;">
+            <button class="copy-btn" style="background:#14532d;border:none;" onclick="completeStep(${i},'PASS','${next}')">Pass</button>
+            <button class="copy-btn" style="background:#7f1d1d;border:none;" onclick="completeStep(${i},'FAIL','${next}')">Fail</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    initStreak();
+    document.getElementById('dailyTip').textContent = tips[0];
+    updateTempDisplay();
+    calcBattery();
+    calcCharge();
+    renderGuided();
+  </script>
+</body>
+</html>
